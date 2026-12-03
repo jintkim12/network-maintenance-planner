@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Test a data center maintenance schedule against workload shifts, link failures and shared conduit faults.">
+  <meta property="og:title" content="Data Center Network Maintenance Planner | Jin Tae Kim">
+  <meta property="og:description" content="Compare maintenance schedules and inspect the exact network fault that leaves a workload short of capacity.">
+  <meta property="og:image" content="https://jintkim12.github.io/network-maintenance-planner/preview.png">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#f7f7ef">
+  <title>Network maintenance planner · Jin Tae Kim</title>
+  <link rel="stylesheet" href="ui/planner.css">
+  <script id="evidence" type="application/json">__PLANNER_EVIDENCE_JSON__</script>
+  <script src="ui/planner.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#planner">Skip to planner</a>
+  <header class="mast"><div class="wrap mast-inner">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span><strong>Jin Tae Kim</strong><span class="mast-divider" aria-hidden="true">/</span><span class="portfolio">Infrastructure engineering</span></div>
+    <nav aria-label="Page"><a href="#planner">Planner</a><a href="#method">Method &amp; data</a></nav>
+  </div></header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <div><h1 id="title">Network maintenance planner</h1>
+      <p>Can the data center carry its workload during a change if one more component fails? Test the schedule against a synthetic network.</p></div>
+      <dl class="scope"><div><dt>Physical links</dt><dd id="linkCount">—</dd></div><div><dt>Fault scenarios</dt><dd id="faultCount">—</dd></div></dl>
+    </section>
+    <article id="planner" aria-labelledby="plannerHeading">
+      <div class="plan-bar"><div><h2 id="plannerHeading">Change schedule</h2><p id="planSummary"></p></div>
+        <div class="switcher" role="group" aria-label="Compare schedules">
+          <button type="button" data-plan="baseline" aria-pressed="false">Baseline</button>
+          <button type="button" data-plan="proposed" aria-pressed="true">Proposed</button>
+          <button type="button" data-plan="recommended" aria-pressed="false">Recommended</button>
+        </div>
+      </div>
+      <div class="windows" id="windows" role="group" aria-label="Maintenance windows"></div>
+      <div class="workspace">
+        <section class="map" aria-labelledby="mapTitle">
+          <div class="map-head"><div><p class="map-kicker">Network topology</p><h2 id="mapTitle">Traffic across the fabric</h2></div><div id="mapStatus" class="map-status"></div></div>
+          <div class="plot-frame"><canvas id="topology" role="img" aria-label="Network topology, with link flows listed in the link table below."></canvas></div>
+          <div class="legend"><span><i class="legend-line carrying"></i>Carrying traffic</span><span><i class="legend-line available"></i>Available</span><span><i class="legend-line cut"></i>Limiting cut</span><span><i class="legend-line offline"></i>Offline</span></div>
+        </section>
+        <section class="inspector" aria-labelledby="inspectorTitle">
+          <h2 id="inspectorTitle">Fault inspector</h2>
+          <label for="sample">Demand sample</label><select id="sample"></select>
+          <label for="component">Additional fault</label><select id="component"></select>
+          <div class="throughput"><span>Traffic delivered</span><div><strong id="served">—</strong><span id="demand"></span></div><div class="meter" aria-hidden="true"><i id="servedBar"></i></div></div>
+          <p id="verdict" role="status"></p>
+          <button type="button" id="worst" class="text-button">Inspect worst case <span aria-hidden="true">↗</span></button>
+        </section>
+      </div>
+      <section class="details-grid" aria-label="Selected window evidence">
+        <div><h2>Window evidence</h2><dl class="detail-rows"><div><dt>Scheduled work</dt><dd id="changes"></dd></div><div><dt>Pre-existing outage</dt><dd id="known"></dd></div><div><dt>Checks with a shortfall</dt><dd id="fails"></dd></div></dl></div>
+        <div><h2>Capacity cut</h2><p id="cutProof"></p><p id="podImpact"></p><details><summary>Link flows and capacity</summary><div class="table-holder"><table><thead><tr><th scope="col">Link</th><th scope="col">Flow / capacity</th><th scope="col">State</th></tr></thead><tbody id="flowTable"></tbody></table></div></details></div>
+      </section>
+      <noscript>This interactive explorer requires JavaScript. <a href="evidence.json">Open the underlying evidence.</a></noscript>
+    </article>
+    <section id="method" class="method">
+      <div><h2>How the schedule was chosen</h2><p id="methodcopy"></p><p>The engine models each demand sample as splittable traffic. It checks normal operation and each relevant single fault against the links still in service. Latency and routing convergence fall outside this model.</p><div class="resource-links"><a href="ENGINE.md">Engineering notes <span aria-hidden="true">↗</span></a><a href="evidence.json" download>Download evidence <span aria-hidden="true">↓</span></a></div></div>
+      <div><h2>Change assignments</h2><div class="table-holder"><table><thead><tr><th scope="col">Work order</th><th scope="col">Proposed</th><th scope="col">Recommended</th></tr></thead><tbody id="assignments"></tbody></table></div></div>
+    </section>
+  </main>
+</body>
+</html>
