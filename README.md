@@ -1,26 +1,24 @@
-# Data Center Network Maintenance Planner
+# Network maintenance planner
 
-At 18:00, a spine reload and an optic replacement both fit the change window. At 18:30, demand rises to 36 Gbps. If spine B1 goes down while that work is in progress, the remaining routes can carry only 30 Gbps. Which change should move?
+**Change review · W1, 18:00–19:00**
 
-**[Inspect the change window in the live planner](https://jintkim12.github.io/network-maintenance-planner/)** · [Read the engineering notes](ENGINE.md) · [Inspect the synthetic topology and work orders](fixtures/fabric.json)
+I’d keep C01 (reload spine A1) in the first window and move C02 (replace the A2 transit optic) to 21:00. At 18:30 the three pods need 36 Gbps. With both work orders open and spine B1 down, only three 10 Gbps circuits reach the WAN handoff: `a2-wan-2`, `b2-wan-1` and `b2-wan-2`. Moving the optic work keeps the other A2 circuit available. The same fault then allows all 36 Gbps through. [Window board](https://jintkim12.github.io/network-maintenance-planner/) · [Source topology and work orders](fixtures/fabric.json)
 
-[![Interactive planner with the workload topology and a component-level fault inspector](preview.png)](https://jintkim12.github.io/network-maintenance-planner/)
+[![W1 maintenance board with the 18:30 B1 failure selected](preview.png)](https://jintkim12.github.io/network-maintenance-planner/)
 
-## Change review
+The board opens on that failed check. Choose **Recommended** to keep the 18:30 sample and B1 fault selected while changing the schedule. Expand **Link flows and capacity** to see how much each circuit carries.
 
-The fixture contains three workload pods, four spines, 20 physical circuits and a WAN handoff. Some circuits in different fabrics share a physical duct. Demand changes twice per hour, and one transit circuit is already offline in the second window.
+| Schedule for this synthetic shift | Occupied windows | Checks that leave demand unmet |
+| --- | ---: | ---: |
+| No work scheduled | 0 | 0 of 278 |
+| Proposed work order sequence | 4 | 7 of 246 |
+| Revised sequence, same six jobs | 4 | 0 of 246 |
 
-| Schedule | Work performed | Failed capacity checks |
-| --- | --- | ---: |
-| Unchanged fabric | No maintenance | 0 of 278 |
-| Proposed change | Six changes in four windows | 7 of 246 |
-| Recommended change | Same six changes in four windows, with different staging | 0 of 246 |
+No work runs from 19:00 to 20:00 in the revised sequence. A transit circuit is already unavailable in that window. Work finishes by 23:00, with just **1 Gbps** of proportional growth headroom in the limiting final-window case. Four occupied windows is the minimum for these jobs given their dependencies, crews and capacity constraints. [Scheduling method and limits](ENGINE.md)
 
-The scheduler leaves the 19:00 window free, uses a later window for the API cross-connect, and finishes by 23:00. Four occupied windows is the minimum under the crew, dependency, concurrency and capacity constraints in the fixture. The last window has just **1 Gbps of proportional headroom** in its limiting case. A safe schedule here has little margin for an error in the demand forecast.
+## Reproduce the review
 
-## Reproduce the decision
-
-From the repository root, run the following with Python 3.11 or later. All dependencies are in the standard library.
+Run from the repository root with Python 3.11+ and its standard library.
 
 ```sh
 python engine.py
@@ -29,10 +27,6 @@ python build_ui.py
 python -m unittest discover -v
 ```
 
-Open `index.html` directly in a browser. Compare the proposed and recommended schedules, select 18:30, then inspect spine B1. The link table shows how much traffic each surviving circuit carries and the capacity of each circuit on the limiting cut.
+Open `index.html` directly for the offline board. The independent verifier checks all 770 samples across the three schedules against the fixture, including flow conservation, circuit capacities, maximum deliverable traffic and case coverage. A fully offline component cannot fail a second time, which accounts for the smaller number of checks during maintenance. [Per-check evidence](evidence.json)
 
-The planner tests each traffic sample with the existing outage, scheduled work and one additional failure of a circuit, spine, or shared physical route. A component already fully removed by maintenance cannot fail again, which explains the different check counts. Each check produces a feasible link-by-link flow and the physical cut that limits proportional demand growth. A second program checks all **770** results against the fixture, including conservation of flow, independently computed maximum deliverable traffic, circuit capacities, and case coverage.
-
-## Boundaries of the model
-
-This is a synthetic, single-destination egress model with splittable traffic. It assumes traffic can move immediately to the surviving paths. Production change approval would also need observed device and circuit state, routing policy, convergence time, traffic imbalance, and a rollback procedure. The source, inputs and evidence are public so the results can be reproduced and challenged.
+This model covers three workload pods, four spines, 20 circuits and one egress destination. It assumes the traffic can split and take any surviving route immediately. Observed circuit state, routing policy, convergence time, traffic imbalance and a tested rollback plan would matter before carrying out work on a real network.

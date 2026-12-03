@@ -48,9 +48,7 @@ function renderEvidence(check, window) {
   byId("served").textContent = fmt(check.served);
   byId("demand").textContent = `of ${gbps(check.demand)}`;
   const lost = check.shortfall > 0;
-  const servedRatio = check.demand > 0 ? check.served / check.demand : 1;
-  byId("servedBar").style.width = `${100 * servedRatio}%`;
-  byId("servedBar").parentElement.classList.toggle("has-loss", lost);
+  byId("windowTitle").textContent = `Window ${window.id} · ${window.label}`;
   const status = byId("mapStatus");
   status.textContent = lost ? "Capacity shortfall" : "Demand met";
   status.classList.toggle("loss", lost);
@@ -60,7 +58,7 @@ function renderEvidence(check, window) {
   const worstButton = byId("worst");
   worstButton.disabled = state.component === window.worst.component && state.sample === window.worst.sample;
   worstButton.textContent = worstButton.disabled ? "Viewing worst case" : "Inspect worst case ↗";
-  byId("changes").textContent = window.changes.map(id => changes.get(id).label).join(" · ") || "No scheduled work";
+  byId("changes").textContent = window.changes.map(id => `${id} ${changes.get(id).label}`).join(" · ") || "No scheduled work";
   byId("known").textContent = (window.known_offline || slots.get(window.id).known_offline || []).join(", ") || "None";
   byId("fails").textContent = `${fmt(window.failed_checks)} of ${fmt(window.total_checks)}`;
   const podNames = check.cut_pods.map(id => nodes.get(id).label).join(", ");
@@ -101,8 +99,8 @@ function render() {
 }
 
 const colors = {
-  "Offline": "#f8ac94", "Limiting cut": "#ffcd78",
-  "Carrying traffic": "#b9ec85", "Available": "#789b8c"
+  "Offline": "#ffac9e", "Limiting cut": "#ffd17a",
+  "Carrying traffic": "#80d9f6", "Available": "#8299ac"
 };
 
 function drawTopology() {
@@ -159,11 +157,11 @@ function drawTopology() {
     const sp = node.kind === "spine";
     const disabled = data.topology.links.filter(link => link.from === node.id || link.to === node.id).every(link => check.offline.includes(link.id));
     ctx.beginPath();ctx.roundRect(box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, 4);
-    ctx.fillStyle = sp ? (disabled ? "#d5c7b9" : "#dce8d5") : "#204940";ctx.fill();
-    ctx.strokeStyle = disabled ? "#ffb79b" : "#88ab93";ctx.lineWidth = 1;ctx.stroke();
+    ctx.fillStyle = sp ? (disabled ? "#d5c7b9" : "#d9e8ed") : "#253e54";ctx.fill();
+    ctx.strokeStyle = disabled ? "#ffb79b" : "#9fb8cc";ctx.lineWidth = 1;ctx.stroke();
     ctx.textAlign = "center";ctx.textBaseline = "middle";
     ctx.font = `600 ${compact ? 10 : 12}px 'Segoe UI', Arial, sans-serif`;
-    ctx.fillStyle = sp ? "#173b31" : "#f4f5e5";
+    ctx.fillStyle = sp ? "#18354d" : "#f4f5e5";
     ctx.fillText(box.label, box.x, box.y - (compact ? 5 : 6), box.w - 4);
     let value;
     if (node.kind === "pod") value = `${gbps(sample.demand[node.id])} demand`;
@@ -172,7 +170,7 @@ function drawTopology() {
       const egress = data.topology.links.filter(link => link.from === node.id).reduce((sum, link) => sum + (check.flows[link.id] || 0), 0);
       value = disabled ? "Offline" : `${gbps(egress)} transit`;
     }
-    ctx.fillStyle = sp ? "#375246" : "#c3ddc8";
+    ctx.fillStyle = sp ? "#375567" : "#ccdfeb";
     ctx.font = `${compact ? 8 : 10}px 'Segoe UI', Arial, sans-serif`;
     ctx.fillText(value, box.x, box.y + (compact ? 7 : 8), box.w - 4);
   }
@@ -203,7 +201,7 @@ function init() {
     button.className = "window";
     const label = document.createElement("span");
     label.className = "window-label";
-    label.textContent = slot.label;
+    label.textContent = `${slot.id} · ${slot.label}`;
     const status = document.createElement("span");
     status.className = "window-status";
     button.append(label, status);
